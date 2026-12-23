@@ -12,25 +12,9 @@ st.set_page_config(page_title="Zepto Night Owl Analytics", page_icon="🦉", lay
 
 @st.cache_resource(show_spinner="Loading orders…")
 def load():
-    m = pd.read_csv(
-        "Download_Main_Dashboard_Dataset.csv.csv",
-        usecols=["order_id", "customer_id", "store_id", "city_clean", "gmv", "order_date_ist",
-                 "order_hour_ist", "daypart", "delivered_minutes", "on_time", "experiment_group",
-                 "rider_cost_per_order", "contribution_before_store_inr"],
-        parse_dates=["order_date_ist"],
-    )
-    r = pd.read_csv("Download_Refund_Dataset.csv.csv", usecols=["original_order_id", "gmv"])
-    s = pd.read_csv("Download_Night_Store_Cost_Dataset.csv.csv", parse_dates=["order_date_ist"])
-    # A refund is dated to its original order.
-    refunds = r.groupby("original_order_id")["gmv"].sum()
-    m["refund"] = -m["order_id"].map(refunds).fillna(0)
-    m["week"] = m["order_date_ist"] - pd.to_timedelta(m["order_date_ist"].dt.weekday, unit="D")
-    m["band"] = pd.cut(m["order_hour_ist"], [0, 4, 10, 16, 22, 24], right=False, labels=BANDS)
-    m["customer_id"] = pd.factorize(m["customer_id"])[0]
-    for c in ["store_id", "city_clean", "daypart", "experiment_group"]:
-        m[c] = m[c].astype("category")
-    m = m.drop(columns="order_id")
-    s["city"] = s["store_id"].map(m.drop_duplicates("store_id").set_index("store_id")["city_clean"].astype(str))
+    # Cleaned, delivered orders with refunds already attached to the original order.
+    m = pd.read_parquet("data/orders.parquet")
+    s = pd.read_parquet("data/store_cost.parquet")
     return m, s
 
 

@@ -1,2 +1,5 @@
-# Zepto-Night-Owl-Analytics
-Analyzing late-night grocery delivery profitability, customer behavior, and A/B testing using Python and Power BI.
+# Zepto Night Owl Analytics
+
+Late-night grocery delivery: profitability, customer behaviour and the free-delivery A/B test.
+
+Streamlit dashboard: `app.py`
