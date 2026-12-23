@@ -16,10 +16,12 @@ def load():
     # Cleaned, delivered orders with refunds already attached to the original order.
     m = pd.read_parquet("data/orders.parquet")
     s = pd.read_parquet("data/store_cost.parquet")
-    return m, s
+    # Every customer assigned to the experiment, including those who never ordered.
+    assigned = pd.read_csv("data/assigned_users.csv")
+    return m, s, assigned
 
 
-orders, store_cost = load()
+orders, store_cost, assigned_users = load()
 
 
 def money(v):
@@ -255,7 +257,7 @@ with main:
                                                    bgcolor="#e9e9e9"))), "Night share of orders since launch")
         with f:
             note("CFO view · full dataset", "Night loses ₹6.32 lakh after store costs (-₹21.52 per order).",
-                 "All four cities are negative.", "Free delivery lifts night orders 14.3%.",
+                 "All four cities are negative.", "Free delivery lifts night orders 14.9%.",
                  "Action: cut store-night cost, stop blanket waivers, retest.")
 
     elif page == "Orders & Revenue":
@@ -349,10 +351,8 @@ with main:
                  "Only 8 weeks of night data exist.", "No causal or long-term retention claim is made.")
 
     else:
-        # Assigned users = customers seen in the order data for the selected city (all weeks).
-        pool = orders if city == "All" else orders[orders["city_clean"] == city]
-        assigned = pool.groupby("experiment_group", observed=True)["customer_id"].nunique()
-        assigned.index = assigned.index.astype(str)
+        pool = assigned_users if city == "All" else assigned_users[assigned_users["city"] == city]
+        assigned = pool.groupby("experiment_group")["assigned"].sum()
         exp = orders[base & (orders["week"] >= LAUNCH) & (orders["daypart"] == "Night")]
         counts = exp.groupby("experiment_group", observed=True).size()
         counts.index = counts.index.astype(str)
@@ -366,8 +366,8 @@ with main:
         weekly["experiment_group"] = weekly["experiment_group"].astype(str)
         weekly["rate"] = weekly["n"] / weekly["experiment_group"].map(assigned)
         # Lift by city
-        users = orders.groupby(["city_clean", "experiment_group"], observed=True)["customer_id"].nunique()
-        nights = exp.groupby(["city_clean", "experiment_group"], observed=True).size()
+        users = assigned_users.rename(columns={"city": "city_clean"}).set_index(["city_clean", "experiment_group"])["assigned"]
+        nights = exp.astype({"city_clean": str, "experiment_group": str}).groupby(["city_clean", "experiment_group"]).size()
         per_user = (nights / users.reindex(nights.index)).unstack()
         lift = ((per_user["free_delivery"] / per_user["control"] - 1) * 100).rename("lift").reset_index() if len(per_user.columns) == 2 else pd.DataFrame()
         a, b, c, d, e, f = grid()
@@ -378,17 +378,17 @@ with main:
         with c:
             bar(lift.sort_values("lift") if len(lift) else lift, "lift", "city_clean", "Lift by city (%)", text_auto=".1f")
         with d:
-            mine = exp.groupby("customer_id").size()
-            who = pool[["customer_id", "experiment_group"]].drop_duplicates("customer_id")
-            who = who.assign(bucket=pd.cut(who["customer_id"].map(mine).fillna(0), [-1, 0, 1, 3, 6, 10**9], labels=["0", "1", "2-3", "4-6", "7+"]).astype(str),
-                             experiment_group=who["experiment_group"].astype(str))
+            who = exp.astype({"experiment_group": str}).groupby(["experiment_group", "customer_id"]).size().rename("n").reset_index()
+            who["bucket"] = pd.cut(who["n"], [0, 1, 3, 6, 10**9], labels=["1", "2-3", "4-6", "7+"]).astype(str)
             freq = who.groupby(["bucket", "experiment_group"]).size().rename("customers").reset_index()
+            zero = (assigned - who.groupby("experiment_group").size().reindex(assigned.index, fill_value=0)).rename("customers").reset_index()
+            freq = pd.concat([zero.assign(bucket="0"), freq])
             bar(freq, "bucket", "customers", "Night ordering frequency by group", color="experiment_group", barmode="group")
         with e:
             summary = pd.DataFrame({"Group": assigned.index, "Assigned users": assigned.map("{:,}".format).values,
                                     "Night orders": counts.map("{:,}".format).values, "Per user": rate.map("{:.3f}".format).values})
             table(summary, "Experiment summary")
         with f:
-            note("Full-data result", "Lift 14.3% (95% CI 9.6% to 19.3%).", "The lift fades from 36% in week 1 to about 0% in week 8.",
-                 "Tests the fee waiver, not the launch of night delivery.", "Assigned = customers present in order data.",
+            note("Full-data result", "Lift 14.9% (95% CI 10.1% to 19.8%).", "The lift fades from 37% in week 1 to about 0% in week 8.",
+                 "Tests the fee waiver, not the launch of night delivery.", "Assigned = all 42,000 users in the experiment.",
                  "Night / Day and group filters do not apply here.")
