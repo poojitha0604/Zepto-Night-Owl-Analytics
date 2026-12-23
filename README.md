@@ -2,4 +2,6 @@
 
 Late-night grocery delivery: profitability, customer behaviour and the free-delivery A/B test.
 
-Streamlit dashboard: `app.py`
+**Live dashboard:** https://zepto-night-owl-analytics-dphqdkkmr8ggpngflbfsgi.streamlit.app
+
+Dashboard code: `app.py`
