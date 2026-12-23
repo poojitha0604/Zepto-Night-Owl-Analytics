@@ -54,6 +54,8 @@ header[data-testid="stHeader"] {background:transparent}
 .kpi b {display:block;font-size:31px;line-height:1.35}
 .note {background:#f9c6dc;color:#3c096c;border-radius:10px;padding:12px 16px;line-height:1.55;margin-bottom:1rem}
 .note h4 {color:#3c096c;margin:0;padding:0 0 4px;font-weight:400}
+.rider {background:#240046;border:1px solid #6a1fb5;border-radius:10px;padding:6px;margin-top:8px;box-sizing:border-box}
+.rider svg {width:100%;height:auto;display:block}
 .brand {text-align:center;line-height:1.25}
 .brand b {display:block;color:#ff2e93;font-size:42px;font-weight:400}
 .stButton button {background:#240046;border:1px solid #5a1a9e;border-radius:0}
@@ -88,6 +90,9 @@ header[data-testid="stHeader"] {background:transparent}
   .note, .tbl {height:calc((100vh - 182px) / 2);overflow:auto;box-sizing:border-box;font-size:13px;line-height:1.45}
   .st-key-cell_6:has(button) .note {height:calc((100vh - 182px) / 2 - 42px)}
   .note h4 {font-size:17px}
+  .note:has(.rider) {display:flex;flex-direction:column;padding:8px 10px;line-height:1.35}
+  .rider {flex:1;min-height:70px;margin-top:6px}
+  .rider svg {height:100%}
   .brand {height:104px;box-sizing:border-box;font-size:13px}
   .brand b {font-size:34px}
   .stButton button {min-height:34px;height:34px;padding:0 6px}
@@ -98,11 +103,23 @@ header[data-testid="stHeader"] {background:transparent}
 </style>
 """
 
-OWL = """<div class="panel owl"><svg viewBox="0 0 156 330"><circle cx="85" cy="60" r="35" fill="#f9c6dc"/><circle cx="103" cy="50" r="32" fill="#240046"/>
-<path d="M40 116l20 18h38l20-18v60a39 48 0 0 1-78 0z" fill="#6a1fb5"/><ellipse cx="79" cy="186" rx="28" ry="36" fill="#f9c6dc"/>
-<circle cx="60" cy="148" r="19" fill="#fff"/><circle cx="98" cy="148" r="19" fill="#fff"/><circle cx="60" cy="148" r="9" fill="#10002b"/><circle cx="98" cy="148" r="9" fill="#10002b"/>
-<path d="M71 163h16l-8 14z" fill="#ff2e93"/><rect x="21" y="223" width="116" height="10" rx="5" fill="#6a1fb5"/>
-<g text-anchor="middle" font-weight="700" fill="#fff"><text x="79" y="268" font-size="18">MIDNIGHT</text><text x="79" y="290" font-size="18" fill="#ff2e93">DELIVERY</text><text x="79" y="310" font-size="10">00:00 – 04:00 IST</text></g></svg></div>"""
+OWL = """<div class="panel owl"><svg viewBox="30 55 420 930" role="img" aria-label="Owl under a crescent moon: midnight delivery, 00:00 to 04:00 IST"><g fill="#f9c6dc" opacity=".8"><circle cx="104" cy="88" r="2"/><circle cx="131" cy="70" r="2"/><circle cx="295" cy="82" r="2"/><circle cx="69" cy="148" r="2"/><circle cx="79" cy="178" r="2"/><circle cx="122" cy="187" r="2"/><circle cx="103" cy="229" r="2"/><circle cx="47" cy="272" r="2"/><circle cx="343" cy="340" r="2"/><circle cx="190" cy="331" r="2"/><circle cx="58" cy="375" r="2.5"/><circle cx="391" cy="382" r="2"/><circle cx="451" cy="439" r="2"/><circle cx="413" cy="543" r="2.5"/><circle cx="427" cy="579" r="2.5"/><circle cx="450" cy="601" r="2.5"/><circle cx="48" cy="532" r="2"/><circle cx="88" cy="603" r="2"/><circle cx="106" cy="673" r="2.5"/><circle cx="376" cy="655" r="2.5"/><circle cx="421" cy="685" r="2.5"/><circle cx="41" cy="803" r="2"/><circle cx="52" cy="900" r="2"/><circle cx="389" cy="931" r="2"/><circle cx="50" cy="967" r="2.5"/><circle cx="220" cy="968" r="2"/><circle cx="420" cy="130" r="2"/><circle cx="395" cy="215" r="2.5"/></g>
+<path d="M254 127A99 99 0 1 0 332 298A100 100 0 0 1 254 127z" fill="#f9c6dc"/>
+<path d="M130 450L148 360L199 405Q241 387 284 405L335 360L354 450z" fill="#6a1fb5"/><ellipse cx="241" cy="560" rx="130" ry="164" fill="#6a1fb5"/>
+<ellipse cx="241" cy="623" rx="77" ry="93" fill="#f9c6dc"/><g fill="#fff"><circle cx="184" cy="495" r="56"/><circle cx="299" cy="495" r="56"/></g>
+<g fill="#240046"><circle cx="184" cy="495" r="28"/><circle cx="299" cy="495" r="28"/></g><g fill="#fff"><circle cx="187" cy="485" r="9"/><circle cx="302" cy="485" r="9"/></g>
+<path d="M219 540H264L241 585z" fill="#ff2e93"/><rect x="66" y="719" width="351" height="30" rx="15" fill="#6a1fb5"/>
+<g fill="#ff2e93"><ellipse cx="197" cy="719" rx="14" ry="18"/><ellipse cx="287" cy="719" rx="14" ry="18"/></g>
+<g text-anchor="middle" font-weight="700" fill="#fff"><text x="241" y="837" font-size="54">MIDNIGHT</text><text x="241" y="900" font-size="54" fill="#ff2e93">DELIVERY</text><text x="241" y="948" font-size="29" fill="#f9c6dc">00:00 – 04:00 IST</text></g></svg></div>"""
+
+RIDER = """<div class="rider"><svg viewBox="140 70 1150 340" role="img" aria-label="Delivery rider on a scooter crossing the city at night"><path d="M243 94A53 53 0 1 0 282 184A53 53 0 0 1 243 94z" fill="#f9c6dc"/>
+<g fill="#fff"><circle cx="388" cy="122" r="7"/><circle cx="605" cy="99" r="7"/><circle cx="502" cy="180" r="7"/><circle cx="422" cy="225" r="7"/><circle cx="914" cy="117" r="7"/><circle cx="1041" cy="168" r="7"/><circle cx="1189" cy="105" r="7"/></g><g fill="#6a1fb5"><rect x="157" y="248" width="106" height="126"/><rect x="272" y="191" width="82" height="183"/><rect x="367" y="271" width="116" height="103"/><rect x="960" y="213" width="93" height="161"/><rect x="1064" y="260" width="117" height="114"/><rect x="1193" y="180" width="82" height="194"/></g><g fill="#f9c6dc"><path d="M173 268h15v18h-15zM173 307h15v18h-15zM173 346h15v18h-15zM205 268h15v18h-15zM205 307h15v18h-15zM205 346h15v18h-15zM237 268h15v18h-15zM237 307h15v18h-15zM237 346h15v18h-15z"/><path d="M287 212h15v18h-15zM287 251h15v18h-15zM287 289h15v18h-15zM287 328h15v18h-15zM319 212h15v18h-15zM319 251h15v18h-15zM319 289h15v18h-15zM319 328h15v18h-15z"/><path d="M382 292h15v18h-15zM382 331h15v18h-15zM414 292h15v18h-15zM414 331h15v18h-15zM446 292h15v18h-15zM446 331h15v18h-15z"/><path d="M975 234h15v18h-15zM975 273h15v18h-15zM975 312h15v18h-15zM975 351h15v18h-15zM1007 234h15v18h-15zM1007 273h15v18h-15zM1007 312h15v18h-15zM1007 351h15v18h-15z"/><path d="M1080 280h15v18h-15zM1080 319h15v18h-15zM1112 280h15v18h-15zM1112 319h15v18h-15zM1144 280h15v18h-15zM1144 319h15v18h-15z"/><path d="M1208 200h15v18h-15zM1208 239h15v18h-15zM1208 278h15v18h-15zM1208 317h15v18h-15zM1240 200h15v18h-15zM1240 239h15v18h-15zM1240 278h15v18h-15zM1240 317h15v18h-15z"/></g><rect x="157" y="373" width="1116" height="11" fill="#ff2e93"/>
+<path d="M506 254H590M473 294H555M524 334H612" stroke="#f9c6dc" stroke-width="12" stroke-linecap="round"/>
+<path d="M617 300Q617 288 630 288H792L800 306L790 323H700L617 330z" fill="#fff"/><path d="M764 322H862L880 240H896L892 268L906 306H890L880 290L866 343H764z" fill="#fff"/>
+<rect x="616" y="191" width="122" height="97" rx="14" fill="#ff2e93"/><rect x="662" y="191" width="30" height="97" fill="#f9c6dc"/>
+<path d="M862 212L892 222L888 240L870 234z" fill="#f9c6dc"/><path d="M750 216L784 283L842 296V335" fill="none" stroke="#ff2e93" stroke-width="33" stroke-linejoin="round"/><path d="M757 213L864 223" stroke="#ff2e93" stroke-width="21" stroke-linecap="round"/>
+<circle cx="774" cy="164" r="41" fill="#f9c6dc"/><path d="M728 164A46 47 0 0 1 820 164z" fill="#ff2e93"/>
+<g fill="#240046" stroke="#fff" stroke-width="15"><circle cx="657" cy="346" r="41"/><circle cx="920" cy="346" r="41"/></g><g fill="#ff2e93"><circle cx="657" cy="346" r="13"/><circle cx="920" cy="346" r="13"/></g></svg></div>"""
 
 PAGES = {"Overview": "Executive overview", "Orders & Revenue": "Orders and revenue",
          "Night Profitability": "Night profitability", "Customer Behavior": "Customer behaviour",
@@ -114,8 +131,8 @@ def cards(items):
     st.markdown(f'<div class="kpis">{inner}</div>', unsafe_allow_html=True)
 
 
-def note(title, *lines):
-    st.markdown(f'<div class="note"><h4>{title}</h4>{"<br>".join(lines)}</div>', unsafe_allow_html=True)
+def note(title, *lines, picture=""):
+    st.markdown(f'<div class="note"><h4>{title}</h4><div>{"<br>".join(lines)}</div>{picture}</div>', unsafe_allow_html=True)
 
 
 def show(fig, title, x="", y=""):
@@ -258,7 +275,7 @@ with main:
         with f:
             note("CFO view · full dataset", "Night loses ₹6.32 lakh after store costs (-₹21.52 per order).",
                  "All four cities are negative.", "Free delivery lifts night orders 14.9%.",
-                 "Action: cut store-night cost, stop blanket waivers, retest.")
+                 "Action: cut store-night cost, stop blanket waivers, retest.", picture=RIDER)
 
     elif page == "Orders & Revenue":
         cards([("Total Delivered Orders", f"{len(df):,}"), ("Total GMV", money(df["gmv"].sum())),
