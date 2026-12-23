@@ -41,8 +41,8 @@ CSS = """
 <style>
 .stApp {background:#32045e}
 header[data-testid="stHeader"] {background:transparent}
-.block-container {padding:2.5rem 1rem 1rem;max-width:1500px}
-.panel, .kpi, [data-testid="stPlotlyChart"], [data-testid="stDataFrame"] {
+.block-container {padding:2.5rem 1rem 1rem;max-width:none}
+.panel, .kpi, .tbl, [data-testid="stPlotlyChart"], [data-testid="stDataFrame"] {
   background:#240046;border:1px solid #5a1a9e;border-radius:10px;box-shadow:0 0 12px #5a1a9e66}
 [data-testid="stPlotlyChart"] {overflow:hidden}
 .panel {padding:10px 14px;margin-bottom:.8rem}
@@ -57,6 +57,41 @@ header[data-testid="stHeader"] {background:transparent}
 .stButton button {background:#240046;border:1px solid #5a1a9e;border-radius:0}
 .stButton button[kind="primary"] {background:#ff2e93;border-color:#ff2e93}
 .owl svg {width:100%;height:auto;max-width:200px;display:block;margin:auto}
+.tbl {padding:8px 10px;overflow:auto;box-sizing:border-box}
+.tbl table {width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+.tbl th {background:#f9c6dc;color:#3c096c;font-weight:400;text-align:right;padding:4px 6px}
+.tbl td {text-align:right;padding:4px 6px;border:0}
+.tbl th:first-child, .tbl td:first-child {text-align:left}
+.tbl tr:nth-child(even) td {background:#6a1fb5}
+[class*="st-key-cell"] {flex:none !important;height:330px}
+[class*="st-key-cell"] :is(.stElementContainer:has(.stPlotlyChart), .stFullScreenFrame, .stPlotlyChart) {height:100% !important;box-sizing:border-box}
+[class*="st-key-cell"]:has(.note, .tbl) {height:auto}
+.note, .tbl {margin-bottom:0}
+/* Laptops and larger: size everything from the window height so a page never scrolls. */
+@media (min-width:1000px) and (min-height:480px) {
+  header[data-testid="stHeader"] {display:none}
+  .block-container {padding:8px 12px 0}
+  [data-testid="stMain"] {overflow:hidden}
+  [data-testid="stVerticalBlock"] {gap:8px}
+  [data-testid="stHorizontalBlock"] {gap:8px}
+  .stMarkdown, .stMarkdown > div, [data-testid="stMarkdownContainer"] {margin-bottom:0 !important}
+  .panel, .kpis {margin-bottom:0}
+  .title {height:66px;box-sizing:border-box;padding:8px 14px}
+  .kpis {flex-wrap:nowrap;height:68px}
+  .kpi {padding:4px 10px;flex-basis:0;min-width:0}
+  .kpi span {font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi b {font-size:26px;line-height:1.3}
+  [class*="st-key-cell"], [class*="st-key-cell"]:has(.note, .tbl) {height:calc((100vh - 182px) / 2)}
+  .st-key-cell_drill {height:260px}
+  .note, .tbl {height:calc((100vh - 182px) / 2);overflow:auto;box-sizing:border-box;font-size:13px;line-height:1.45}
+  .st-key-cell_6:has(button) .note {height:calc((100vh - 182px) / 2 - 42px)}
+  .note h4 {font-size:17px}
+  .brand {height:104px;box-sizing:border-box;font-size:13px}
+  .brand b {font-size:34px}
+  .stButton button {min-height:34px;height:34px;padding:0 6px}
+  .owl {height:calc(100vh - 346px);box-sizing:border-box}
+  .owl svg {height:100%}
+}
 @media (max-width:640px) {.owl {display:none} .kpi b {font-size:24px} .kpi {flex-basis:45%}}
 </style>
 """
@@ -82,17 +117,28 @@ def note(title, *lines):
 
 
 def show(fig, title, x="", y=""):
-    fig.update_layout(title=dict(text=title, font=dict(size=14, color="#fff"), x=0.02), height=330,
-                      legend_title_text="", margin=dict(l=10, r=15, t=50, b=10), font=dict(color="#fff"),
-                      paper_bgcolor="#240046", plot_bgcolor="#240046", legend=dict(orientation="h", y=-0.25))
+    fig.update_layout(title=dict(text=title, font=dict(size=14, color="#fff"), x=0.02, y=0.97, yanchor="top"), autosize=True,
+                      legend_title_text="", margin=dict(l=8, r=12, t=36, b=8), font=dict(color="#fff", size=11),
+                      paper_bgcolor="#240046", plot_bgcolor="#240046", legend=dict(orientation="h", x=0, y=1.0, yanchor="bottom"))
+    if fig.data and (fig.data[0].type == "pie" or len(fig.data) > 1):
+        fig.update_layout(margin_t=56)  # room for the legend under the title
     if fig.data and fig.data[0].type == "indicator":
-        fig.update_layout(margin=dict(l=30, r=40, t=60, b=10))
+        fig.update_layout(margin=dict(l=30, r=40, t=50, b=8))
     if fig.data and fig.data[0].type in ("bar", "scatter"):
         fig.update_xaxes(title=x, gridcolor="#5a1a9e", automargin=True)
         fig.update_yaxes(title=y, gridcolor="#5a1a9e", automargin=True)
     if fig.data and fig.data[0].type == "bar" and fig.data[0].orientation != "h" and len(fig.data[0].x) and isinstance(fig.data[0].x[0], str):
         fig.update_xaxes(type="category")
-    st.plotly_chart(fig, theme=None, config={"displayModeBar": False})
+    st.plotly_chart(fig, theme=None, height="stretch", config={"displayModeBar": False})
+
+
+def table(df, title):
+    st.markdown(f'<div class="tbl">{title}{df.to_html(index=False, border=0)}</div>', unsafe_allow_html=True)
+
+
+def grid():
+    """Two rows of three equal cells, as on the Power BI pages."""
+    return [col.container(key=f"cell_{r * 3 + i + 1}") for r in range(2) for i, col in enumerate(st.columns(3))]
 
 
 def bar(df, x, y, title, **kw):
@@ -111,6 +157,25 @@ def line(df, x, y, title, **kw):
     show(px.line(df, x=x, y=y, markers=True, **kw), title)
 
 
+@st.dialog("Night profitability drill-down", width="large")
+def drill(bands, night, cost):
+    with st.container(key="cell_drill"):
+        bar(bands, "band", "per_order", "Margin per order by hour band, ₹ (only night includes store cost)", text_auto=".2f")
+    if night is None:
+        st.caption("Store margins need night orders and all experiment groups.")
+        return
+    pick = st.selectbox("Stores in", sorted(night["city_clean"].astype(str).unique()))
+    t = night[night["city_clean"] == pick].groupby("store_id", observed=True).agg(
+        orders=("gmv", "size"), before=("contribution_before_store_inr", "sum"))
+    t.index = t.index.astype(str)
+    t["cost"] = cost.groupby("store_id")["store_night_cost_inr"].sum()
+    t["margin"] = t["before"] - t["cost"]
+    t["per_order"] = t["margin"] / t["orders"]
+    t = t.sort_values("per_order").reset_index()
+    t.columns = ["Store", "Night orders", "Before store cost ₹", "Store cost ₹", "Margin ₹", "Per order ₹"]
+    st.dataframe(t.round(2), hide_index=True, width="stretch")
+
+
 # ---------- frame ----------
 st.markdown(CSS, unsafe_allow_html=True)
 st.session_state.setdefault("page", "Overview")
@@ -126,13 +191,13 @@ page = st.session_state.page
 weeks = sorted(orders["week"].unique())
 label = lambda w: pd.Timestamp(w).strftime("%d %b")
 with main:
-    st.markdown(f'<div class="panel"><div style="font-size:24px">Zepto Night Owl Analytics</div>'
-                f'<div style="font-size:13px;color:#f9c6dc">Midnight Delivery Performance Dashboard · {PAGES[page]}</div></div>',
+    f0, f1, f2, f3, f4 = st.columns([2.6, 1, 1.5, 1, 1])
+    f0.markdown(f'<div class="panel title"><div style="font-size:21px;line-height:1.3">Zepto Night Owl Analytics</div>'
+                f'<div style="font-size:12px;color:#f9c6dc">Midnight Delivery Performance · {PAGES[page]}</div></div>',
                 unsafe_allow_html=True)
-    f1, f2, f3, f4 = st.columns([1, 1.5, 1, 1])
     city = f1.selectbox("City", ["All"] + sorted(orders["city_clean"].cat.categories))
     first, last = f2.select_slider("Date (week starting)", options=weeks, value=(weeks[0], weeks[-1]), format_func=label)
-    band = f3.selectbox("Night / Day / hour band", ["All", "Day"] + BANDS)
+    band = f3.selectbox("Night / Day / hours", ["All", "Day"] + BANDS)
     group = f4.selectbox("Experiment group", ["All", "control", "free_delivery"])
 
 mask = orders["week"].between(first, last)
@@ -171,7 +236,7 @@ with main:
         cards([("Total Delivered Orders", f"{len(df):,}"), ("Net GMV", money(net["net"].sum())),
                ("Unique Customers", f"{df['customer_id'].nunique():,}"), ("Average Order Value", money(df["gmv"].mean())),
                ("On-Time Delivery Percentage", pct(df["on_time"].sum(), len(df)))])
-        a, b, c = st.columns(3)
+        a, b, c, d, e, f = grid()
         with a:
             bar(net.groupby("week", as_index=False)["net"].sum(), "week", "net", "Weekly net GMV")
         with b:
@@ -181,15 +246,14 @@ with main:
             show(fig, "Night vs Day orders")
         with c:
             bar(by_net, "net", "city_clean", "Net GMV by city")
-        a, b, c = st.columns(3)
-        with a:
+        with d:
             bar(df.groupby("order_hour_ist", as_index=False).size(), "order_hour_ist", "size", "Orders by hour (IST)")
-        with b:
+        with e:
             share = len(night) / len(since) * 100 if len(since) else 0
             show(go.Figure(go.Indicator(mode="gauge+number", value=share, number=dict(suffix="%", valueformat=".1f"),
                                         gauge=dict(axis=dict(range=[0, 100]), bar=dict(color=PINK, thickness=1),
                                                    bgcolor="#e9e9e9"))), "Night share of orders since launch")
-        with c:
+        with f:
             note("CFO view · full dataset", "Night loses ₹6.32 lakh after store costs (-₹21.52 per order).",
                  "All four cities are negative.", "Free delivery lifts night orders 14.3%.",
                  "Action: cut store-night cost, stop blanket waivers, retest.")
@@ -198,19 +262,18 @@ with main:
         cards([("Total Delivered Orders", f"{len(df):,}"), ("Total GMV", money(df["gmv"].sum())),
                ("Net GMV", money(net["net"].sum())), ("Refund Rate (of GMV)", f"{df['refund'].sum() / df['gmv'].sum():.2%}"),
                ("Average Order Value", money(df["gmv"].mean()))])
-        a, b, c = st.columns(3)
+        a, b, c, d, e, f = grid()
         with a:
             line(df.groupby("week", as_index=False).size(), "week", "size", "Weekly delivered orders")
         with b:
             bar(since_part, "daypart", "aov", "AOV since launch: Night vs Day", text_auto=".2f")
         with c:
             bar(by_net, "net", "city_clean", "City ranking by net GMV")
-        a, b, c = st.columns(3)
-        with a:
+        with d:
             bar(since_part, "daypart", "refund_rate", "Refund rate % since launch", text_auto=".2f")
-        with b:
+        with e:
             bar(since_part, "daypart", "on_time", "On-time % since launch", text_auto=".1f")
-        with c:
+        with f:
             note("Read with care", "Night promise is 15 min; day promise is 10 min.",
                  "Night is slower (12.5 vs 9.1 min) despite a higher on-time rate.", "Refunds are dated to the original order.")
 
@@ -231,67 +294,57 @@ with main:
         by_city["margin"] = by_city["before"] - by_city["store_cost"]
         by_city["per_order"] = by_city["margin"] / by_city["orders"]
         cities = by_city.reset_index() if can_night else by_city.reset_index().iloc[0:0]
-        a, b, c = st.columns(3)
+        a, b, c, d, e, f = grid()
         with a:
             both = pd.DataFrame({"margin": ["Night (after store cost)", "Day (before store cost)"], "value": [night_margin, day_margin]})
-            bar(both.dropna(), "margin", "value", "Night vs Day contribution", color="margin")
+            bar(both.dropna(), "margin", "value", "Night vs Day contribution", text_auto=".3s")
         with b:
             bar(cities.sort_values("margin", ascending=False), "margin", "city_clean", "Night contribution by city")
         with c:
             bar(df.groupby("order_hour_ist", as_index=False)["rider_cost_per_order"].mean(), "order_hour_ist",
                 "rider_cost_per_order", "Rider cost per order by hour")
-        a, b, c = st.columns(3)
-        with a:
+        with d:
             if can_night:
                 wk = night.groupby("week")["contribution_before_store_inr"].sum()
                 wc = cost.groupby(monday(cost["order_date_ist"]))["store_night_cost_inr"].sum()
                 line((wk - wc.reindex(wk.index)).rename("margin").reset_index(), "week", "margin", "Weekly night contribution")
-        with b:
+        with e:
             bar(cities.sort_values("per_order", ascending=False), "per_order", "city_clean", "Loss per night order", text_auto=".2f")
-        with c:
+        with f:
             note("Store-cost basis", "₹2,300 per enabled store per night.",
                  "Day store costs are not supplied, so day margin is before store costs.",
                  "Store cost cannot be split by hour or experiment group.")
-        bar(bands, "band", "per_order", "Margin per order by hour band (only night includes store cost)", text_auto=".2f")
-        if can_night:
-            pick = st.selectbox("Drill down: stores in", by_city.index.tolist())
-            t = night[night["city_clean"] == pick].groupby("store_id", observed=True).agg(
-                orders=("gmv", "size"), before=("contribution_before_store_inr", "sum"))
-            t.index = t.index.astype(str)
-            t["store_cost"] = cost.groupby("store_id")["store_night_cost_inr"].sum()
-            t["margin"] = t["before"] - t["store_cost"]
-            t["per_order"] = t["margin"] / t["orders"]
-            st.dataframe(t.sort_values("per_order").round(2), width="stretch")
-
+            if st.button("Drill down: hours and stores", width="stretch"):
+                drill(bands, night if can_night else None, cost)
     elif page == "Customer Behavior":
         n = night.groupby("customer_id", observed=True).size()
         cards([("Unique Customers", f"{df['customer_id'].nunique():,}"), ("Night Customers", f"{len(n):,}"),
                ("Night Repeat Customers", f"{(n >= 2).sum():,}"), ("Night Repeat Rate", pct((n >= 2).sum(), len(n)))])
         per_city = night.groupby(["city_clean", "customer_id"], observed=True).size().rename("orders").reset_index()
         per_city["repeat"] = per_city["orders"] >= 2
-        table = per_city.groupby("city_clean", observed=True).agg(night_customers=("orders", "size"), repeat_rate=("repeat", "mean"),
+        by_repeat = per_city.groupby("city_clean", observed=True).agg(night_customers=("orders", "size"), repeat_rate=("repeat", "mean"),
                                                                 orders_per_customer=("orders", "mean")).reset_index()
-        table["repeat_rate"] *= 100
-        a, b, c = st.columns(3)
+        by_repeat["repeat_rate"] *= 100
+        a, b, c, d, e, f = grid()
         with a:
             wk = pd.DataFrame({"All": df.groupby("week")["customer_id"].nunique(),
                                "Night": night.groupby("week")["customer_id"].nunique()}).reset_index()
             line(wk, "week", ["All", "Night"], "Weekly active customers")
         with b:
-            bar(table.sort_values("repeat_rate"), "repeat_rate", "city_clean", "Night repeat rate by city (%)", text_auto=".1f")
+            bar(by_repeat.sort_values("repeat_rate"), "repeat_rate", "city_clean", "Night repeat rate by city (%)", text_auto=".1f")
         with c:
             per = n.reindex(df["customer_id"].unique(), fill_value=0)
             buckets = pd.cut(per, [-1, 0, 1, 3, 6, 10**9], labels=["0", "1", "2-3", "4-6", "7+"]).value_counts(sort=False)
             bar(buckets.rename_axis("night orders").reset_index(name="customers"), "night orders", "customers",
                 "Customers by number of night orders")
-        a, b, c = st.columns(3)
-        with a:
+        with d:
             active = df.groupby("daypart", observed=True)["customer_id"].nunique().reset_index(name="customers")
             bar(active, "daypart", "customers", "Active customers: Night vs Day")
-        with b:
-            st.caption("Repeat indicators by city")
-            st.dataframe(table.round(2).set_axis(["City", "Night cust.", "Repeat %", "Orders each"], axis=1), hide_index=True, width="stretch")
-        with c:
+        with e:
+            show_t = by_repeat.assign(night_customers=by_repeat["night_customers"].map("{:,}".format), repeat_rate=by_repeat["repeat_rate"].map("{:.1f}%".format),
+                                      orders_per_customer=by_repeat["orders_per_customer"].map("{:.2f}".format))
+            table(show_t.set_axis(["City", "Night customers", "Repeat rate", "Night orders each"], axis=1), "Repeat indicators by city")
+        with f:
             note("Not proof of retention", "Repeat = 2+ delivered night orders in the selected dates.",
                  "Only 8 weeks of night data exist.", "No causal or long-term retention claim is made.")
 
@@ -306,7 +359,7 @@ with main:
         counts = counts.reindex(assigned.index, fill_value=0)
         rate = counts / assigned
         cards([("Free Delivery Assigned Users", f"{assigned['free_delivery']:,}"), ("Control Assigned Users", f"{assigned['control']:,}"),
-               ("Free Group Orders Per Assigned User", f"{rate['free_delivery']:.3f}"),
+               ("Free Orders Per Assigned User", f"{rate['free_delivery']:.3f}"),
                ("Control Orders Per Assigned User", f"{rate['control']:.3f}"),
                ("Percentage Lift", f"{rate['free_delivery'] / rate['control'] - 1:.1%}" if rate["control"] else "—")])
         weekly = exp.groupby(["week", "experiment_group"], observed=True).size().rename("n").reset_index()
@@ -317,27 +370,25 @@ with main:
         nights = exp.groupby(["city_clean", "experiment_group"], observed=True).size()
         per_user = (nights / users.reindex(nights.index)).unstack()
         lift = ((per_user["free_delivery"] / per_user["control"] - 1) * 100).rename("lift").reset_index() if len(per_user.columns) == 2 else pd.DataFrame()
-        a, b, c = st.columns(3)
+        a, b, c, d, e, f = grid()
         with a:
             line(weekly, "week", "rate", "Weekly night orders per assigned user", color="experiment_group")
         with b:
             bar(rate.rename("rate").rename_axis("group").reset_index(), "group", "rate", "Free vs Control: night orders per user", text_auto=".3f")
         with c:
             bar(lift.sort_values("lift") if len(lift) else lift, "lift", "city_clean", "Lift by city (%)", text_auto=".1f")
-        a, b, c = st.columns(3)
-        with a:
+        with d:
             mine = exp.groupby("customer_id").size()
             who = pool[["customer_id", "experiment_group"]].drop_duplicates("customer_id")
             who = who.assign(bucket=pd.cut(who["customer_id"].map(mine).fillna(0), [-1, 0, 1, 3, 6, 10**9], labels=["0", "1", "2-3", "4-6", "7+"]).astype(str),
                              experiment_group=who["experiment_group"].astype(str))
             freq = who.groupby(["bucket", "experiment_group"]).size().rename("customers").reset_index()
             bar(freq, "bucket", "customers", "Night ordering frequency by group", color="experiment_group", barmode="group")
-        with b:
-            st.caption("Experiment summary")
-            summary = pd.DataFrame({"night_orders": counts, "night_orders_per_assigned_user": rate.round(3)})
-            st.dataframe(summary.rename_axis("group").reset_index().set_axis(["Group", "Night orders", "Per user"], axis=1),
-                         hide_index=True, width="stretch")
-        with c:
-            note("Full-data result", "Lift 14.3% (approx. 95% CI 9.8% to 18.9%).",
-                 "Tests the fee waiver, not the launch of night delivery.", "Assigned = customers present in order data.")
-        st.caption("The night / day and experiment group filters do not apply to this page.")
+        with e:
+            summary = pd.DataFrame({"Group": assigned.index, "Assigned users": assigned.map("{:,}".format).values,
+                                    "Night orders": counts.map("{:,}".format).values, "Per user": rate.map("{:.3f}".format).values})
+            table(summary, "Experiment summary")
+        with f:
+            note("Full-data result", "Lift 14.3% (95% CI 9.6% to 19.3%).", "The lift fades from 36% in week 1 to about 0% in week 8.",
+                 "Tests the fee waiver, not the launch of night delivery.", "Assigned = customers present in order data.",
+                 "Night / Day and group filters do not apply here.")
